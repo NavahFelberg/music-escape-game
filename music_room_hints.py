@@ -59,7 +59,9 @@ def get_logo_from_url(url):
 df = load_data()
 
 # כתובת URL ציבורית עבור השועל המקורי
-logo_image = "logo.png"
+from PIL import Image
+
+logo_image = Image.open("logo.png")
 
 # --- רשימת שמות החידות המדויקת ---
 riddle_names = {
