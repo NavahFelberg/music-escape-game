@@ -1,13 +1,14 @@
 ﻿# -*- coding: utf-8 -*-
 import streamlit as st
 import pandas as pd
-import os
 import time
+import requests
+from io import BytesIO
 
-# הגדרת תצורת העמוד
+# --- הגדרת תצורת העמוד ---
 st.set_page_config(page_title="משחק בריחה - המוזיקה שלנו", page_icon="🎵", layout="centered")
 
-# הזרקת עיצוב CSS כדי להכריח את כל האתר לעבוד מימין לשמאל (RTL) בצורה מושלמת
+# --- הגדרות עיצוב RTL (מימין לשמאל) ---
 st.markdown("""
     <style>
     body, .stApp {
@@ -15,32 +16,53 @@ st.markdown("""
         text-align: right;
         background-color: white;
     }
+    div[data-testid="stText"] {
+        direction: RTL;
+        text-align: right;
+    }
     .stButton>button {
         width: 100%;
         font-size: 18px !important;
         padding: 10px !important;
-        background-color: white !important;
-        color: black !important;
-        border: 1px solid #cccccc !important;
-    }
-    .stButton>button:hover {
-        background-color: #f0f0f0 !important;
     }
     </style>
 """, unsafe_allow_html=True)
 
-# פונקציה לטעינת נתונים
+# --- פונקציה לטעינת נתונים (תואמת לשרת ענן) ---
 @st.cache_data
 def load_data():
+    """טוען את קובץ ה-Excel. הקובץ חייב להיות באותה תיקייה ב-GitHub."""
+    file_path = "riddles.xlsx"
     try:
-        return pd.read_excel("riddles.xlsx", header=None)
+        df = pd.read_excel(file_path, header=None)
+        return df
+    except FileNotFoundError:
+        st.error(f"שגיאה: קובץ האקסל 'riddles.xlsx' לא נמצא בתיקיית ה-GitHub.")
+        return None
     except Exception as e:
-        st.error(f"שגיאה בקריאת קובץ האקסל: {e}")
+        st.error(f"שגיאה בטעינת הנתונים: {e}")
         return None
 
+# --- פונקציה לטעינת הלוגו מכתובת אינטרנט ---
+def get_logo_from_url(url):
+    """טוען תמונה מכתובת URL ומחזיר אותה כקובץ תמונה עבור streamlit."""
+    try:
+        response = requests.get(url)
+        # ודא שהבקשה הצליחה
+        response.raise_for_status()
+        return BytesIO(response.content)
+    except requests.exceptions.RequestException as e:
+        st.error(f"שגיאה בטעינת הלוגו: {e}")
+        return None
+
+# --- טעינת נתונים ולוגו ---
 df = load_data()
 
-# רשימת שמות החידות המדויקת
+# כתובת URL ציבורית עבור השועל המקורי
+LOGO_URL = "https://github.com/seek-adventure/escape-game-materials/raw/main/music_room/seek_fox_logo.png"
+logo_image = get_logo_from_url(LOGO_URL)
+
+# --- רשימת שמות החידות המדויקת ---
 riddle_names = {
     1: "שירי ארץ ישראל שלי",
     2: "שירי ילדות",
@@ -51,17 +73,18 @@ riddle_names = {
     7: "איך שיר נולד?",
 }
 
-# ניהול מצב האפליקציה (Session State)
+# --- ניהול מצב האפליקציה (Session State) ---
 if "page" not in st.session_state:
     st.session_state.page = "home"
 if "current_row" not in st.session_state:
     st.session_state.current_row = None
 if "current_col" not in st.session_state:
-    st.session_state.current_col = 2
+    st.session_state.current_col = 2 # מתחיל מעמודה C
 if "last_activity" not in st.session_state:
     st.session_state.last_activity = time.time()
 
-# מנגנון הגבלת זמן (5 דקות ללא פעילות)
+# --- מנגנון הגבלת זמן (5 דקות ללא פעילות) ---
+# מופעל רק כאשר נמצאים בתוך חידה
 if st.session_state.page == "game":
     current_time = time.time()
     if current_time - st.session_state.last_activity > 5 * 60:
@@ -71,9 +94,10 @@ if st.session_state.page == "game":
     else:
         st.session_state.last_activity = current_time
 
+# --- פונקציות ניווט ---
 def start_riddle(riddle_idx):
     st.session_state.current_row = riddle_idx
-    st.session_state.current_col = 2
+    st.session_state.current_col = 2  # מתחיל מעמודה C
     st.session_state.page = "game"
     st.session_state.last_activity = time.time()
 
@@ -89,29 +113,31 @@ def is_next_empty(col_idx):
 
 # --- תצוגת מסך הבית ---
 if st.session_state.page == "home":
-    st.markdown("<h1 style='text-align: center; color: black;'>משחק בריחה - המוזיקה שלנו</h1>", unsafe_allow_html=True)
-    st.write("")
-    st.write("")
+    st.title("משחק בריחה – המוזיקה שלנו")
+    st.write("---")
     
-    # יצירת כפתורים ממורכזים לכל חידה
+    st.subheader("בחרו חידה כדי להתחיל:")
+    
+    # יצירת כפתורים מעוצבים לכל חידה
     for idx, name in riddle_names.items():
-        if st.button(f"{idx}   {name}", key=f"riddle_{idx}"):
+        if st.button(f"{idx}. {name}", key=f"riddle_{idx}"):
             start_riddle(idx)
             st.rerun()
             
-    # הצגת לוגו בתחתית
+    # הצגת לוגו בתחתית (טעינה מהכתובת הציבורית)
     st.write("---")
-    if os.path.exists("logo.png"):
-        st.image("logo.png", width=150)
+    if logo_image:
+        st.image(logo_image, width=150)
     else:
-        st.markdown("<div style='text-align: center; color: #d9381e; font-weight: bold; font-size: 20px;'>SEEK<br><span style='font-size: 14px;'>יצאת. שמח.</span></div>", unsafe_allow_html=True)
+        st.markdown("<p style='color:#d9381e; font-weight:bold; text-align:center;'>SEEK<br>יצאת. שמח.</p>", unsafe_allow_html=True)
 
 # --- תצוגת מסך המשחק ---
 elif st.session_state.page == "game" and df is not None:
     riddle_title = riddle_names.get(st.session_state.current_row, f"חידה {st.session_state.current_row}")
-    st.markdown(f"<h1 style='text-align: center; color: black;'>{riddle_title}</h1>", unsafe_allow_html=True)
+    st.title(riddle_title)
     st.write("---")
     
+    # שליפת הערך מהאקסל
     cell_value = df.iloc[st.session_state.current_row, st.session_state.current_col]
     
     if pd.isna(cell_value) or str(cell_value).strip() == "":
@@ -120,12 +146,14 @@ elif st.session_state.page == "game" and df is not None:
             go_home()
             st.rerun()
     else:
-        # הצגת תוכן התא (שימוש ב-st.info ששומר על סימני פיסוק תקינים בעברית)
-        st.info(str(cell_value))
-        st.write("")
+        # הצגת תוכן הרמז/פתרון - כאן העברית תראה מושלם!
+        st.markdown(f"### {cell_value}")
+        st.write("---")
         
+        # בדיקה האם השלב הבא הוא התא האחרון (הפתרון)
         next_col = st.session_state.current_col + 1
         if not is_next_empty(next_col) and is_next_empty(next_col + 1):
+            # אם השלב הבא הוא הפתרון, נשאל לפני שמציגים אותו
             col1, col2 = st.columns(2)
             with col1:
                 if st.button("רוצה לראות את הפתרון המלא?"):
@@ -137,6 +165,7 @@ elif st.session_state.page == "game" and df is not None:
                     go_home()
                     st.rerun()
         else:
+            # שלב רגיל בדרך
             if is_next_empty(next_col):
                 if st.button("סיום וחזרה לתפריט"):
                     go_home()
@@ -147,7 +176,6 @@ elif st.session_state.page == "game" and df is not None:
                     st.session_state.last_activity = time.time()
                     st.rerun()
                     
-    st.write("")
-    if st.button("חזרה לתפריט הראשי", key="back_home_btn"):
+    if st.button("⬅️ חזרה לתפריט הראשי", key="back_home_btn"):
         go_home()
         st.rerun()
