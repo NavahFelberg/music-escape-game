@@ -11,19 +11,31 @@ st.set_page_config(page_title="משחק בריחה - המוזיקה שלנו", p
 # --- הגדרות עיצוב RTL (מימין לשמאל) ---
 st.markdown("""
     <style>
-    body, .stApp {
-        direction: RTL;
-        text-align: right;
+    /* יישור האפליקציה כולה */
+    body, .stApp, [data-testid="stAppViewContainer"] {
+        direction: RTL !important;
+        text-align: right !important;
         background-color: white;
     }
-    div[data-testid="stText"] {
-        direction: RTL;
-        text-align: right;
+    /* יישור טקסטים, כותרות ורשימות */
+    h1, h2, h3, h4, h5, h6, p, label, blockquote, div {
+        direction: RTL !important;
+        text-align: right !important;
     }
+    /* התאמת כפתורים ליישור ימין קבוע */
     .stButton>button {
         width: 100%;
         font-size: 18px !important;
         padding: 10px !important;
+        direction: RTL !important;
+        text-align: center !important; /* שהטקסט בתוך הכפתור יהיה באמצע, אבל הכפתור יתנהג ימין */
+    }
+    /* יישור בלוקים של תמונות לימין */
+    [data-testid="stImage"] {
+        direction: RTL !important;
+        text-align: right !important;
+        display: flex;
+        justify-content: flex-start; /* מצמיד את התמונה/שועל לימין */
     }
     </style>
 """, unsafe_allow_html=True)
