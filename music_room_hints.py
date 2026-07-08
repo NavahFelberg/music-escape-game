@@ -61,7 +61,7 @@ df = load_data()
 # כתובת URL ציבורית עבור השועל המקורי
 from PIL import Image
 
-logo_image = Image.open("logo.png")
+logo_image = Image.open("logo.PNG")
 
 # --- רשימת שמות החידות המדויקת ---
 riddle_names = {
