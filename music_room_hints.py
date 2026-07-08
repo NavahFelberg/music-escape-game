@@ -59,8 +59,7 @@ def get_logo_from_url(url):
 df = load_data()
 
 # כתובת URL ציבורית עבור השועל המקורי
-LOGO_URL = "https://github.com/seek-adventure/escape-game-materials/raw/main/music_room/seek_fox_logo.png"
-logo_image = get_logo_from_url(LOGO_URL)
+logo_image = "logo.png"
 
 # --- רשימת שמות החידות המדויקת ---
 riddle_names = {
